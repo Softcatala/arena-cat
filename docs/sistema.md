@@ -27,7 +27,7 @@ flowchart LR
 | Component | Responsabilitat | Codi |
 |---|---|---|
 | Canonada d'inferència | Executa els models sobre els prompts i desa les respostes i les metadades | [`scripts/`](../scripts/README.md) |
-| Carregador | Sincronitza categories i insereix prompts i respostes | [`carrega_inferencies.py`](../scripts/carrega_inferencies.py) |
+| Carregador | Sincronitza categories i models i insereix prompts i respostes | [`carrega_inferencies.py`](../scripts/carrega_inferencies.py) |
 | Administradors | Concedeix i revoca el rol d'administrador d'un compte | [`app.cli.admin`](../backend/app/cli/admin.py) |
 | Backend | Autenticació, qualificació, tasques, vots, omissions, progrés i rànquing | [`backend/`](../backend/README.md) |
 | Frontend | Interfície d'avaluació i consulta pública del rànquing | [`frontend/`](../frontend/README.md) |

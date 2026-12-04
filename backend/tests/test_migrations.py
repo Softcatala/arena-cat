@@ -207,11 +207,12 @@ def test_response_flags_migration_keeps_existing_responses_active(ephemeral_db_u
     config = _alembic_config(ephemeral_db_url)
     engine = create_engine(ephemeral_db_url)
     try:
-        command.upgrade(config, "a1b2c3d4e5f6")
+        command.upgrade(config, "b5c6d7e8f9a0")
         with engine.begin() as connection:
             connection.execute(
                 text(
                     "INSERT INTO categories (code, name) VALUES ('correccio', 'Correcció');"
+                    "INSERT INTO models (id, name) VALUES ('model-a', 'Model A');"
                     "INSERT INTO prompts (version, code, category_id, text) "
                     "SELECT 'v1', 'correccio_1', id, 'Hola' FROM categories;"
                     "INSERT INTO responses (prompt_id, model, text) "
@@ -225,7 +226,7 @@ def test_response_flags_migration_keeps_existing_responses_active(ephemeral_db_u
             ).one()
             assert row == (True, True)
         command.check(config)
-        command.downgrade(config, "a1b2c3d4e5f6")
+        command.downgrade(config, "b5c6d7e8f9a0")
         columns = {column["name"] for column in inspect(engine).get_columns("responses")}
         assert {"active", "included_in_ranking", "updated_at"}.isdisjoint(columns)
     finally:
@@ -242,6 +243,7 @@ def test_prompt_active_migration_keeps_existing_prompts_active(ephemeral_db_url)
             connection.execute(
                 text(
                     "INSERT INTO categories (code, name) VALUES ('correccio', 'Correcció');"
+                    "INSERT INTO models (id, name) VALUES ('model-a', 'Model A');"
                     "INSERT INTO prompts (version, code, category_id, text) "
                     "SELECT 'v1', 'correccio_1', id, 'Hola' FROM categories"
                 )
