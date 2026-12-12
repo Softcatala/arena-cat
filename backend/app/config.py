@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     # Configuració de la cookie i la sessió d'autenticació.
     session_ttl_hours: int
     cookie_name: str
+    # Prefix públic de l'API (p. ex. `/arena_cat/v1/api`): el navegador només hi envia la cookie.
+    cookie_path: str = "/"
     cookie_secure: bool
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
