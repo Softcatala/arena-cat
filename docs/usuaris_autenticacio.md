@@ -379,6 +379,11 @@ el correu, el seu hash i la contrasenya; conserva l'historial de vots.
 La cookie de sessió que estableix el login té els atributs següents:
 
 - `HttpOnly` — inaccessible des de JavaScript, mitiga l'exfiltració via XSS.
+- `Path` — configurable amb `cookie_path` (`/` per defecte). Si l'API es publica sota un
+  prefix en un domini compartit, cal posar-hi aquest prefix (per exemple `/arena_cat/v1/api`)
+  perquè el navegador no enviï la cookie a la resta de serveis. L'inici i el tancament de sessió
+  i la baixa caduquen també la cookie antiga amb `Path=/`. El `Path` no aïlla les pàgines
+  servides des del mateix domini; per a això cal un domini propi per a l'API.
 - `SameSite` — configurable amb `cookie_samesite` (`lax` per defecte).
 - `max_age` — `session_ttl_hours × 3600`; a `.env.example` són 168 h (7 dies).
 - `Secure` — depèn de `cookie_secure`; a `.env.example` és `false` per a HTTP local.

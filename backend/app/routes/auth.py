@@ -30,6 +30,19 @@ from app.services.auth_service import VerificationEmail
 router = APIRouter()
 
 
+def _clear_session_cookie(response: Response) -> None:
+    """Esborra la cookie de sessió, també la que s'hagués creat amb `Path=/`."""
+    settings = get_settings()
+    for path in {settings.cookie_path, "/"}:
+        response.delete_cookie(
+            key=settings.cookie_name,
+            path=path,
+            secure=settings.cookie_secure,
+            httponly=True,
+            samesite=settings.cookie_samesite,
+        )
+
+
 def _send_in_background(
     background_tasks: BackgroundTasks, verification_email: VerificationEmail | None
 ) -> None:
@@ -96,6 +109,14 @@ def login(payload: LoginRequest, response: Response, db: DbSession) -> LoginResp
     _, raw_token = auth_service.login_user(db, payload)
 
     settings = get_settings()
+    if settings.cookie_path != "/":
+        # Una cookie antiga amb `Path=/` continuaria enviant-se a tot el domini.
+        response.delete_cookie(
+            key=settings.cookie_name,
+            secure=settings.cookie_secure,
+            httponly=True,
+            samesite=settings.cookie_samesite,
+        )
     response.set_cookie(
         key=settings.cookie_name,
         value=raw_token,
@@ -103,6 +124,7 @@ def login(payload: LoginRequest, response: Response, db: DbSession) -> LoginResp
         secure=settings.cookie_secure,
         samesite=settings.cookie_samesite,
         max_age=settings.cookie_max_age,
+        path=settings.cookie_path,
     )
 
     return LoginResponse(status="logged_in")
@@ -138,7 +160,7 @@ def logout(
     if session_token is not None:
         auth_service.logout_user(db, LogoutRequest(token=session_token))
 
-    response.delete_cookie(key=get_settings().cookie_name, samesite=get_settings().cookie_samesite)
+    _clear_session_cookie(response)
 
     return LogoutResponse(status="logged_out")
 
@@ -152,8 +174,7 @@ def delete_account(
 ) -> DeleteAccountResponse:
     """Dona de baixa el compte anonimitzant dades personals."""
     result = auth_service.delete_account(db, current_user, payload.current_password)
-    settings = get_settings()
-    response.delete_cookie(key=settings.cookie_name, samesite=settings.cookie_samesite)
+    _clear_session_cookie(response)
     return result
 
 
