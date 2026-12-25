@@ -171,6 +171,36 @@ def test_ranking_cache_follows_the_inclusion_flag(client, admin, session, prompt
     assert client.get("/api/ranking").json()["n_votes_total"] == 1
 
 
+@pytest.mark.parametrize("params", [None, {"category_code": "correccio"}])
+def test_participants_exclude_votes_on_excluded_responses(
+    client, admin, create_user, session, prompt, params
+):
+    """Un usuari que només ha votat respostes excloses no compta com a participant."""
+    first = add_response(session, prompt, "model-a")
+    second = add_response(session, prompt, "model-b")
+    third = add_response(session, prompt, "model-c")
+    kept = create_user("kept@example.com")
+    excluded_as_b = create_user("excluded-b@example.com")
+    excluded_as_a = create_user("excluded-a@example.com")
+    vote(session, prompt, first, second, user_id=kept.id)
+    vote(session, prompt, first, third, user_id=kept.id)
+    vote(session, prompt, first, third, user_id=excluded_as_b.id)
+    vote(session, prompt, third, second, user_id=excluded_as_a.id)
+
+    before = client.get("/api/ranking", params=params).json()
+    assert (before["n_votes_total"], before["n_participants"]) == (4, 3)
+
+    client.patch(f"/api/admin/responses/{third.id}", json={"included_in_ranking": False})
+
+    excluded = client.get("/api/ranking", params=params).json()
+    assert (excluded["n_votes_total"], excluded["n_participants"]) == (1, 1)
+
+    client.patch(f"/api/admin/responses/{third.id}", json={"included_in_ranking": True})
+
+    restored = client.get("/api/ranking", params=params).json()
+    assert (restored["n_votes_total"], restored["n_participants"]) == (4, 3)
+
+
 def test_responses_cannot_be_created_imported_or_deleted_from_the_api(
     client, admin, session, prompt
 ):
