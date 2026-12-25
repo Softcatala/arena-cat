@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.models import Category, Model, Prompt, Response, Vote
 from app.prompt_versions import active_prompt_ids
@@ -73,8 +73,17 @@ def get_ranking_per_category(db: Session, category_code: str | None) -> dict:
     Returns:
         Diccionari amb el ranking demanat.
     """
-    participants_query = select(func.count(Vote.user_id.distinct())).where(
-        Vote.prompt_id.in_(active_prompt_ids())
+    response_a = aliased(Response)
+    response_b = aliased(Response)
+    participants_query = (
+        select(func.count(Vote.user_id.distinct()))
+        .join(response_a, Vote.response_a_id == response_a.id)
+        .join(response_b, Vote.response_b_id == response_b.id)
+        .where(
+            Vote.prompt_id.in_(active_prompt_ids()),
+            response_a.included_in_ranking,
+            response_b.included_in_ranking,
+        )
     )
     if category_code is not None:
         category = db.scalar(select(Category).where(Category.code == category_code))
